@@ -113,9 +113,10 @@ def _analyze(args: argparse.Namespace) -> int:
 def _propose(args: argparse.Namespace) -> int:
     report = analyze_repository(args.repository)
     existing = load_proposals(args.proposals_dir)
-    proposals = TaskGenerator(GeminiClient(model=args.model)).propose(
-        report, args.count, existing
-    )
+    generator = TaskGenerator(GeminiClient(model=args.model))
+    proposals = generator.propose(report, args.count, existing)
+    for rejection in generator.rejections:
+        print(f"Quality gate: {rejection}", file=sys.stderr)
     if not proposals:
         print("Gemini returned no new valid proposals; nothing saved.")
         return 0

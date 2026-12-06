@@ -4,7 +4,9 @@ CLICKFORGE is an AI-assisted platform for proposing, implementing, validating, a
 
 ## Current capabilities
 
-- AST-based inventory of Python modules, symbols, tests, imports, dependencies, and the checked-out Git revision.
+- AST-based inventory of Python modules, public and internal symbols, typed signatures, implementation excerpts, test cases, behavior coverage, and the checked-out Git revision.
+- Source-to-test mapping that supplies Gemini with concrete baseline code and existing test excerpts before it proposes work.
+- Evidence-backed proposals with validated source symbols, test citations, duplicate detection, specificity checks, and explicit rejection reasons.
 - Gemini API integration for task proposals and reference patches, with a second, independent request for feature tests.
 - A persistent human approval/rejection gate before implementation generation.
 - Baseline/feature/regression validation in temporary Docker containers with networking disabled when tests execute.
@@ -31,13 +33,13 @@ $env:CLICKFORGE_GEMINI_MODEL = "gemini-2.5-flash"
 
 ## Workflow
 
-1. Analyze the pinned baseline and save a machine-readable inventory:
+1. Analyze the pinned baseline and save a machine-readable inventory of source implementations, tests, and their symbol-level relationships:
 
    ```powershell
    uv run clickforge analyze
    ```
 
-2. Ask Gemini for candidate tasks. Proposals are saved with `proposed` status and do not claim confirmed missing Click functionality:
+2. Ask Gemini for evidence-backed candidate tasks. Each saved proposal includes `metadata.baseline_evidence`; citations must resolve to the pinned source and its mapped tests, and the local quality gate rejects unsupported or duplicate candidates:
 
    ```powershell
    uv run clickforge propose --count 3

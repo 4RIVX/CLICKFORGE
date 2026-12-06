@@ -57,13 +57,35 @@ class TaskProposal:
             if not getattr(self, field_name):
                 raise ValueError(f"{field_name} must contain at least one item")
         for path in self.source_files:
-            normalized = path.replace("\\", "/")
-            if (
-                normalized.startswith("/")
-                or re.match(r"^[a-zA-Z]:", normalized)
-                or ".." in PurePosixPath(normalized).parts
-            ):
+            if not _is_safe_repository_path(path):
                 raise ValueError(f"unsafe source file path: {path}")
+
+        evidence = self.metadata.get("baseline_evidence")
+        if evidence is not None:
+            if not isinstance(evidence, dict):
+                raise ValueError("baseline_evidence must be an object")
+            required_text = (
+                "source_file",
+                "relevant_symbol",
+                "existing_behaviour",
+                "proposed_improvement",
+                "existing_test_coverage",
+                "identified_gap",
+            )
+            for name in required_text:
+                if not isinstance(evidence.get(name), str) or not evidence[name].strip():
+                    raise ValueError(f"baseline_evidence.{name} is required")
+            source_file = evidence["source_file"]
+            if not _is_safe_repository_path(source_file):
+                raise ValueError(f"unsafe evidence source file: {source_file}")
+            if source_file not in self.source_files:
+                raise ValueError("baseline evidence source file must be listed in source_files")
+            test_files = evidence.get("test_files_examined")
+            if not isinstance(test_files, list) or not test_files:
+                raise ValueError("baseline_evidence.test_files_examined must be a non-empty list")
+            for path in test_files:
+                if not isinstance(path, str) or not _is_safe_repository_path(path):
+                    raise ValueError(f"unsafe evidence test file: {path}")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -73,6 +95,15 @@ def _string_list(value: Any) -> list[str]:
     if not isinstance(value, list):
         return []
     return [str(item).strip() for item in value if str(item).strip()]
+
+
+def _is_safe_repository_path(path: str) -> bool:
+    normalized = path.replace("\\", "/")
+    return not (
+        normalized.startswith("/")
+        or re.match(r"^[a-zA-Z]:", normalized)
+        or ".." in PurePosixPath(normalized).parts
+    ) and normalized.endswith(".py")
 
 
 def slugify(value: str) -> str:
