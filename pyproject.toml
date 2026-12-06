@@ -1,7 +1,7 @@
 [project]
 name = "clickforge"
 version = "0.1.0"
-description = "Add your description here"
+description = "AI-assisted coding task generation and validation for Harbor"
 readme = "README.md"
 authors = [
     { name = "4RIVX", email = "arivumathi224@gmail.com" }
@@ -21,3 +21,6 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

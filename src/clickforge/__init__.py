@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from clickforge!")
+from clickforge.cli import main
+
+__all__ = ["main"]
