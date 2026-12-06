@@ -1,0 +1,46 @@
+{
+  "slug": "add-custom-formatting-options-for-progressbar-position-and-percentage-layout",
+  "title": "Add Custom Formatting Callbacks to ProgressBar",
+  "summary": "Allow callers of click.progressbar() to provide optional callbacks that format the current position and normalized percentage in rendered progress output.",
+  "difficulty": "medium",
+  "requirements": [
+    "Add an optional position_formatter callback with the contract (position: int, length: int | None) -> str.",
+    "Add an optional percentage_formatter callback with the contract (fraction: float) -> str, where fraction is the normalized progress value between 0.0 and 1.0.",
+    "Expose both callbacks through the public click.progressbar() overloads and implementation, then pass them into ProgressBar.",
+    "Append the new optional parameters without changing the order or behavior of existing parameters, preserving existing callers.",
+    "Document callback arguments and string return types in the public progressbar() documentation and type annotations.",
+    "Preserve the current position and percentage formatting exactly when the corresponding callback is not supplied."
+  ],
+  "acceptance_criteria": [
+    "A custom position_formatter receives the current position and total length, including None when the length is unknown, and its returned string appears in rendered progress output.",
+    "A custom percentage_formatter receives the normalized progress fraction in the inclusive range 0.0 to 1.0, and its returned string appears in rendered progress output.",
+    "When either callback is omitted, its existing default output is unchanged, and calls that omit both callbacks remain backward compatible.",
+    "Unknown-length progress can be rendered without error; the position callback receives None for length and any displayed percentage callback receives the normalized fraction.",
+    "Zero-length progress can be formatted and rendered without division by zero, preserving the existing default output when callbacks are omitted."
+  ],
+  "edge_cases": [
+    "The position callback receives None for unknown progress length and must not be called with a fabricated total.",
+    "A zero-length progress bar must not cause division by zero; callback input remains within the documented normalized fraction range.",
+    "Existing positional and keyword calls that do not provide either new callback continue to use default formatting."
+  ],
+  "source_files": [
+    "src/click/termui.py",
+    "src/click/_termui_impl.py"
+  ],
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "status": "proposed",
+  "review_reason": "",
+  "metadata": {
+    "baseline_evidence": {
+      "source_file": "src/click/termui.py",
+      "relevant_symbol": "progressbar; _termui_impl.ProgressBar.format_pos; _termui_impl.ProgressBar.format_pct; _termui_impl.ProgressBar.pct",
+      "existing_behaviour": "click.progressbar() forwards its fixed options to ProgressBar. ProgressBar.format_pos() renders the current position and appends /{length} only when length is known. format_pct() formats int(self.pct * 100) as a percentage, while pct bounds progress using length or 1 so a zero length does not cause division by zero.",
+      "proposed_improvement": "Add optional position and percentage formatting callbacks to the public progressbar() API and implementation, document their arguments and string return types, and preserve the existing formatting when callbacks are absent.",
+      "test_files_examined": [
+        "tests/test_termui.py"
+      ],
+      "existing_test_coverage": "tests/test_termui.py::test_progressbar_format_pos checks default position/length output, including a zero length. tests/test_termui.py::test_progressbar_format_progress_line checks default rendered output, including 0/0 and 0% for zero-length progress. Neither test covers custom formatter callbacks.",
+      "identified_gap": "The public progressbar() API and ProgressBar implementation have no callback options for formatting position or percentage output, and existing tests do not verify callback contracts or integration with rendered output."
+    }
+  }
+}
